@@ -464,7 +464,7 @@ export function generateEcm30(input: Ecm30Input, serverVersion?: string): Ecm30R
     processAttachmentSecurityPK: pk('processAttachmentSecurityPK', 1, pid, 1, int(field(s, 'sequence'))),
     engineAllocationId: field(s, 'engineAllocationId'),
     engineAllocationConfiguration: conv(s.children.find((x) => x.name === 'engineAllocationConfiguration') ?? null) ?? '',
-    accessLevel: int(field(s, 'accessLevel')),
+    accessLevel: str(field(s, 'accessLevel')), // códigos de permissão concatenados (ex.: PRME), não número
     editionMode: field(s, 'editionMode') === null ? null : field(s, 'editionMode') === 'true',
   }));
   const events = [...input.events].sort((x, y) => (x.eventId < y.eventId ? -1 : x.eventId > y.eventId ? 1 : 0)).map((ev): Entity => ({
@@ -518,8 +518,10 @@ export function generateEcm30(input: Ecm30Input, serverVersion?: string): Ecm30R
     warnings.add(`Formulário "${P.cardIndex}" não é um id numérico; formId vai como 0 (formulário local).`);
   }
   const formBuilder = !below('2.0.0') && P.formType === 'FORM_BUILDER';
+  // 02 §6.3; como o isBpmn2Process do Studio, anotação e documento não contam (o documento tem type="0").
   const bpmn2 = all.some((e) => ['BpmnPool', 'BpmnGroup'].includes(e.tag)
-    || (e.attributes.type !== undefined && ![10, 60, 80, 100, 101, 120, 126, 127].includes(type(e)))); // 02 §6.3
+    || (!['BpmnAnnotation', 'BpmnDocument'].includes(e.tag)
+      && e.attributes.type !== undefined && ![10, 60, 80, 100, 101, 120, 126, 127].includes(type(e))));
   const definitionVersion: Entity = {
     tag: 'ProcessDefinitionVersion', processDefinitionVersionPK: pk('processDefinitionVersionPK', 1, str(P.name), pver), // 02 §6.3: nome, não id
     versionDescription: P.descriptionVersion ?? '', formId: formBuilder ? 0 : card, formIdV2: below('2.0.0') ? null : formBuilder ? card : 0,

@@ -4,6 +4,10 @@
 
 Adiciona a CLI fluig-bpmn para agentes editarem arquivos .process.
 
+- Corrige o `accessLevel` da segurança de anexos no ECM30, que saía `NaN`: o valor é texto (códigos de permissão, como `PRME`) e passa a ser copiado como está.
+- Alinha o `bpmnVersion` do ECM30 ao Fluig Studio: documento e anotação não contam para marcar o processo como BPMN 2, então um documento ligado ao processo deixa de gerar `bpmnVersion` 2.
+- A CLI fluig-bpmn deixa de imprimir `undefined` (JSON inválido) em campos sem valor, como `serverCatalogsSavedAt` em processo sem cache de catálogos.
+
 ## 3.0.3-alpha
 
 - Melhora a segurança ao instalar a FluiggersWidget, efetuando o download de um commit específico e realizando checksum;

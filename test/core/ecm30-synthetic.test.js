@@ -53,7 +53,7 @@ const NODES = [
         id: "synth", name: "Sintético", version: "3", extendedFields: extended("AutomaticTasks", "true"), cardIndex: "55", formType: "FORM_BUILDER",
         processAttachmentSecurity: xs("list", xs("org.eclipse.bpmn2.ECMProcessAttachmentSecurityImpl",
             '<sequence>2</sequence><engineAllocationId>Papel</engineAllocationId><engineAllocationConfiguration class="org.eclipse.bpmn2.impl.AssignmentControllerRole">'
-            + "<roleId>r</roleId><mechanismName>Papel</mechanismName></engineAllocationConfiguration><accessLevel>1</accessLevel><editionMode>true</editionMode>")),
+            + "<roleId>r</roleId><mechanismName>Papel</mechanismName></engineAllocationConfiguration><accessLevel>PRME</accessLevel><editionMode>true</editionMode>")),
     }],
     ["SequenceFlow", { id: "flow20", name: "", sourceRef: "manualtask5", targetRef: "endsignal13", permiteRetorno: "true", atividadeFluxo: "Ir" }],
     ["SequenceFlow", { id: "flow21", name: "x", sourceRef: "exclusiveeventgateway9", targetRef: "intermediatesignal11" }],
@@ -104,6 +104,8 @@ test("gera os tipos sem fixture pelas regras da pesquisa", () => {
     assert.equal(value(blocks(xml, "ProcessStateConditionScript")[0], "script"), "intermediatesignalreceive12");
     assert.match(xml, /<value>&lt;BpmnMessageData&gt;&lt;Type&gt;1&lt;\/Type&gt;/);
     assert.match(blocks(xml, "ProcessAttachmentSecurity")[0], /<engineAllocationConfiguration>&lt;AssignmentController&gt;&lt;Role&gt;r&lt;\/Role&gt;/);
+    // accessLevel é texto (códigos de permissão), copiado como está.
+    assert.equal(value(blocks(xml, "ProcessAttachmentSecurity")[0], "accessLevel"), "PRME");
     assert.match(xml, /ConditionAssociated=&quot;AND&quot;/);
     // Form Builder (2.0.0), propriedades avançadas e escape de controles.
     assert.equal(value(blocks(xml, "ProcessDefinitionVersion")[0], "formIdV2"), "55");
@@ -122,4 +124,35 @@ test("tarefa de serviço sem mensagem de sucesso grava sucessFullMessage vazio, 
     const service = blocks(generate("1.8.2").xml, "ProcessStateService")[0];
     assert.equal(value(service, "sequence"), "8");
     assert.match(service, /<sucessFullMessage><\/sucessFullMessage>/);
+});
+
+// bpmnVersion: o Studio (isBpmn2Process) ignora processo, raia, fluxo, anotação e documento; só pool, grupo
+// ou estado de tipo fora de início/fim/tarefa/subprocesso/gateway exclusivo, paralelo e join levam a 2.
+function smallProcess(extra = []) {
+    const nodes = [
+        ["BpmnStartEvent", { id: "startevent1", name: "S", type: "10", outgoing: "flow4" }, [50, 50, 35, 35]],
+        ["BpmnTask", { id: "task2", name: "T", type: "80", incoming: "flow4", outgoing: "flow5" }, [150, 50, 105, 55]],
+        ["BpmnEndEvent", { id: "endevent3", name: "E", type: "60", incoming: "flow5" }, [300, 50, 35, 35]],
+        ...extra,
+        ["BpmnProcess", { id: "small", name: "Pequeno", version: "1" }],
+        ["SequenceFlow", { id: "flow4", name: "", sourceRef: "startevent1", targetRef: "task2" }],
+        ["SequenceFlow", { id: "flow5", name: "", sourceRef: "task2", targetRef: "endevent3" }],
+    ];
+    const shapes = nodes.filter(node => node[2]).map(([, values, [x, y, width, height]]) =>
+        `<children xsi:type="pi:ContainerShape"><graphicsAlgorithm xsi:type="al:Rectangle" x="${x}" y="${y}" width="${width}" height="${height}"/><link businessObjects="${values.id}"/></children>`).join("");
+    return '<?xml version="1.0" encoding="ASCII"?>\n<xmi:XMI xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="x" xmlns:al="a" xmlns:bpmn2="b" xmlns:pi="p">\n'
+        + `<pi:Diagram name="small">${shapes}</pi:Diagram>\n`
+        + nodes.map(([tag, values]) => `<bpmn2:${tag} ${attributes(values)}/>`).join("\n")
+        + "\n</xmi:XMI>";
+}
+const bpmnVersionOf = extra => value(blocks(generateEcm30({ processText: smallProcess(extra), baseName: "small", events: [] }, "2.0.0").xml, "ProcessDefinitionVersion")[0], "bpmnVersion");
+
+test("bpmnVersion ignora documento e anotação, como o Studio", () => {
+    assert.equal(bpmnVersionOf([]), "1");
+    assert.equal(bpmnVersionOf([
+        ["BpmnDocument", { id: "documenttask6", name: "doc", type: "0", documentId: "321" }, [50, 150, 40, 50]],
+        ["BpmnAnnotation", { id: "annotationtask7", name: "nota", type: "0" }, [150, 150, 100, 40]],
+    ]), "1");
+    assert.equal(bpmnVersionOf([["BpmnTask", { id: "task8", name: "Serviço", type: "82" }, [150, 250, 105, 55]]]), "2");
+    assert.equal(bpmnVersionOf([["BpmnGroup", { id: "bpmngroup9", name: "G" }, [400, 250, 100, 50]]]), "2");
 });
