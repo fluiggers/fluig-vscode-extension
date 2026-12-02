@@ -156,3 +156,18 @@ test("bpmnVersion ignora documento e anotação, como o Studio", () => {
     assert.equal(bpmnVersionOf([["BpmnTask", { id: "task8", name: "Serviço", type: "82" }, [150, 250, 105, 55]]]), "2");
     assert.equal(bpmnVersionOf([["BpmnGroup", { id: "bpmngroup9", name: "G" }, [400, 250, 100, 50]]]), "2");
 });
+
+// selectColleague: o getter do Studio (BpmnTask e BpmnStartEvent) troca 0 por 1; .process antigo omite o atributo.
+test("selectColleague ausente ou 0 vira 1 em atividade e início simples, como o Studio", () => {
+    const xml = generateEcm30({ processText: smallProcess([
+        ["BpmnTask", { id: "task8", name: "Manual", type: "85", incoming: "flow9", outgoing: "flow10" }, [150, 250, 105, 55]],
+        ["BpmnTask", { id: "task11", name: "Escolhe", type: "80", selecionaColaboradores: "2" }, [300, 250, 105, 55]],
+        ["SequenceFlow", { id: "flow9", name: "", sourceRef: "task2", targetRef: "task8" }],
+        ["SequenceFlow", { id: "flow10", name: "", sourceRef: "task8", targetRef: "endevent3" }],
+    ]), baseName: "small", events: [] }, "2.0.0").xml;
+    assert.equal(value(stateOf(xml, 1), "selectColleague"), "1");
+    assert.equal(value(stateOf(xml, 2), "selectColleague"), "1");
+    assert.equal(value(stateOf(xml, 8), "selectColleague"), "1");
+    assert.equal(value(stateOf(xml, 11), "selectColleague"), "2");
+    assert.equal(value(stateOf(xml, 3), "selectColleague"), "0");
+});

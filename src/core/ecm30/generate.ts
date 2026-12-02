@@ -140,7 +140,7 @@ export function generateEcm30(input: Ecm30Input, serverVersion?: string): Ecm30R
     deadlineTime: secs(num(a.prazoConclusao)),
     joint: bool(a.atividadeConjunta),
     agreementPercentage: int(a.consenso),
-    selectColleague: int(a.selecionaColaboradores),
+    selectColleague: int(a.selecionaColaboradores) || 1, // getter 0→1 do Studio (BpmnTask, BpmnStartEvent)
     notifyAuthorityDelay: bool(a.emAtrasoNotificarResponsavel, true),
     notifyRequisitionerDelay: bool(a.emAtrasoNotificarRequisitante),
     allowanceAuthorityTime: secs(num(a.emAtrasoNotificarResponsavelTolerancia, 60)),
@@ -220,7 +220,7 @@ export function generateEcm30(input: Ecm30Input, serverVersion?: string): Ecm30R
       }
       states.push(extended(e, state(e, {
         automatic: true, engineAllocationId: '', engineAllocationConfiguration: '', inhibitTransfer: false, joint: false,
-        selectColleague: int(a.selecionaColaboradores), notifyAuthorityFollowUp: bool(a.authNotify), initialState: false,
+        selectColleague: int(a.selecionaColaboradores) || 1, notifyAuthorityFollowUp: bool(a.authNotify), initialState: false,
       })));
       conditions.push({
         tag: 'ConditionProcessState', conditionProcessStatePK: pk('conditionProcessStatePK', 1, pid, 1, 1, seq(e.id)),
