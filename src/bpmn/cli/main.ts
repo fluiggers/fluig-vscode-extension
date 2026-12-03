@@ -324,7 +324,8 @@ function parseArguments(argv) {
 
 /** JSON com uma chave por linha e um item de lista por linha: legível sem gastar uma linha por campo. */
 function render(output) {
-  const lines = Object.entries(output).map(([key, value]) => {
+  // Como JSON.stringify, omite chave com valor undefined (ex.: serverCatalogsSavedAt sem cache de catálogos).
+  const lines = Object.entries(output).filter(([, value]) => value !== undefined).map(([key, value]) => {
     if (!Array.isArray(value) || !value.length) return `  ${JSON.stringify(key)}: ${JSON.stringify(value)}`;
     return `  ${JSON.stringify(key)}: [\n${value.map((item) => `    ${JSON.stringify(item)}`).join(',\n')}\n  ]`;
   });
@@ -358,4 +359,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { run };
+module.exports = { run, render };

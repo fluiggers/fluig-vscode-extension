@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { run } = require('../../src/bpmn/cli/main');
+const { run, render } = require('../../src/bpmn/cli/main');
 const { OPERATIONS, UI_ONLY_MESSAGES } = require('../../src/bpmn/cli/operations');
 const { parseJsonWithComments, readFluiggersSettings } = require('../../src/bpmn/cli/nodeHost');
 const { readCatalogSnapshot, writeCatalogSnapshot } = require('../../src/bpmn/catalogSnapshot');
@@ -265,6 +265,17 @@ test('os catálogos do servidor vêm do cache que o editor grava, sem consultar 
   writeCatalogSnapshot(file, 'outro', { ...fromEditor, userCatalog: [] });
   assert.equal(readCatalogSnapshot(file).catalogs.userCatalog.length, 0);
   assert.match((await cli('catalog', file)).warnings[0].message, /servidor "outro"/);
+});
+
+test('sem cache de catálogos, a saída impressa continua JSON válido', async (t) => {
+  const { file } = fixtureProject(t);
+  for (const argv of [['describe', file], ['catalog', file]]) {
+    const { output } = await run(argv);
+    assert.equal(output.serverCatalogsSavedAt, undefined);
+    const printed = render(output);
+    assert.doesNotThrow(() => JSON.parse(printed), printed.slice(0, 200));
+    assert.ok(!Object.hasOwn(JSON.parse(printed), 'serverCatalogsSavedAt'));
+  }
 });
 
 test('instala no projeto a skill, o bloco do AGENTS.md e um atalho que roda a CLI', async (t) => {
