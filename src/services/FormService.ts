@@ -11,6 +11,7 @@ import { FormDTO } from "../models/FormDTO";
 import { AttachmentDTO } from "../models/AttachmentDTO";
 import { GlobalStorageService } from "./GlobalStorageService";
 import { LoginService } from "./LoginService";
+import { VersioningService } from "./VersioningService";
 
 const { artifactFolderPath } = require("./projectRoot");
 
@@ -299,6 +300,12 @@ export class FormService {
             return;
         }
 
+        const nomeArtefato = params.documentDescription || formName;
+        const versioning = await VersioningService.askDetails("FORMULARIO", nomeArtefato);
+        if (!versioning){
+            return;
+        }
+
         const formFolder = fileUri.with({ path: artifactFolderPath(fileUri.path, "forms") }).fsPath;
         const isEvent = /[/\\]events$/;
 
@@ -334,7 +341,9 @@ export class FormService {
 
             const message = response[0]?.result?.item?.webServiceMessage;
             if (message === 'ok') {
-                window.showInformationMessage(`Formulário ${formName} exportado com sucesso!`);
+                const versao = await VersioningService.register(server, "FORMULARIO", nomeArtefato, versioning);
+                const sufixo = versao ? ` (v${versao} - ${versioning.categoria})` : "";
+                window.showInformationMessage(`Formulário ${nomeArtefato} exportado com sucesso!${sufixo}`);
             } else {
                 window.showErrorMessage(message || 'Verifique o id da Pasta onde irá salvar o Formulário!');
             }

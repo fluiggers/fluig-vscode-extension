@@ -10,6 +10,7 @@ import { ServerService } from "./ServerService";
 import {LoginService} from "./LoginService";
 import { ServerDTO } from "../models/ServerDTO";
 import { WidgetFluiggersDTO } from "../models/WidgetFluiggersDTO";
+import { VersioningService } from "./VersioningService";
 
 const { artifactFolderPath } = require("./projectRoot");
 
@@ -127,6 +128,11 @@ export class WidgetService {
 
         const widgetName: string = fileUri.path.replace(/.*\/widget\/([^/]+).*/, "$1");
 
+        const versioning = await VersioningService.askDetails("WIDGET", widgetName);
+        if (!versioning) {
+            return;
+        }
+
         const widgetUri = fileUri.with({ path: artifactFolderPath(fileUri.path, "widget") });
 
         const zipStream = new JSZip();
@@ -194,7 +200,9 @@ export class WidgetService {
                 if (response.message) {
                     window.showErrorMessage(response.message.message);
                 } else {
-                    window.showInformationMessage("Widget enviada com sucesso. Você será notificado assim que a instalação/atualização for concluída.");
+                    const versao = await VersioningService.register(server, "WIDGET", widgetName, versioning);
+                    const sufixo = versao ? ` (v${versao} - ${versioning.categoria})` : "";
+                    window.showInformationMessage(`Widget ${widgetName} enviada com sucesso!${sufixo} Você será notificado assim que a instalação/atualização for concluída.`);
                 }
             } catch (error: any) {
                 window.showErrorMessage(error.message || error);

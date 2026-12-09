@@ -1,8 +1,8 @@
 {
     "name": "fluiggers-fluig-vscode-extension",
-    "displayName": "Fluig - Extensão para Desenvolvimento",
+    "displayName": "Fluig - Extensão para Desenvolvimento (Versionamento)",
     "description": "Extensão para agilizar o desenvolvimento para o TOTVS Fluig no VS Code",
-    "version": "3.0.4",
+    "version": "3.0.4-versionamento.1",
     "publisher": "Fluiggers",
     "activationEvents": [
         "workspaceContains:**/*.process"

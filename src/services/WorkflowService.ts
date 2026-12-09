@@ -5,6 +5,7 @@ import { UtilsService } from "./UtilsService";
 import { ServerService } from "./ServerService";
 import {LoginService} from "./LoginService";
 import { ServerDTO } from '../models/ServerDTO';
+import { VersioningService } from "./VersioningService";
 
 export class WorkflowService {
     public static async updateEvents(eventUri: Uri) {
@@ -75,6 +76,13 @@ export class WorkflowService {
             return;
         }
 
+        const nomesEventos = selectedEventsToUpdate.map(e => e.label).join(", ");
+        const nomeArtefato = `${processId} (${nomesEventos})`;
+        const versioning = await VersioningService.askDetails("EVENTO_PROCESSO", nomeArtefato);
+        if (!versioning) {
+            return;
+        }
+
         const eventsToUpdate = [];
 
         for (const event of selectedEventsToUpdate) {
@@ -105,7 +113,9 @@ export class WorkflowService {
             });
 
             if (!response.hasError) {
-                window.showInformationMessage("Todos os eventos foram atualizados");
+                const versao = await VersioningService.register(server, "EVENTO_PROCESSO", nomeArtefato, versioning);
+                const sufixo = versao ? ` (v${versao} - ${versioning.categoria})` : "";
+                window.showInformationMessage(`Todos os eventos foram atualizados!${sufixo}`);
                 return;
             }
 

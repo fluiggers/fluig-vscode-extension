@@ -6,6 +6,7 @@ import { ServerService } from "./ServerService";
 import { basename } from "path";
 import { readFileSync } from "fs";
 import {LoginService} from "./LoginService";
+import { VersioningService } from "./VersioningService";
 
 const basePath = "/ecm/api/rest/ecm/globalevent/";
 
@@ -226,10 +227,17 @@ export class GlobalEventService {
             return;
         }
 
+        const versioning = await VersioningService.askDetails("EVENTO_GLOBAL", globalEventId);
+        if (!versioning) {
+            return;
+        }
+
         result = await GlobalEventService.saveEventList(server, globalEvents);
 
         if (result.content === 'OK') {
-            window.showInformationMessage(`Evento Global ${globalEventId} exportado com sucesso!`);
+            const versao = await VersioningService.register(server, "EVENTO_GLOBAL", globalEventId, versioning);
+            const sufixo = versao ? ` (v${versao} - ${versioning.categoria})` : "";
+            window.showInformationMessage(`Evento Global ${globalEventId} exportado com sucesso!${sufixo}`);
         } else {
             window.showErrorMessage(`Falha ao exportar o Evento Global ${globalEventId}!\n${result?.message?.message}`);
         }

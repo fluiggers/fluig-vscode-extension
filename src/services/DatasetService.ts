@@ -1,4 +1,5 @@
 import { ServerDTO } from "../models/ServerDTO";
+import { VersioningService } from "./VersioningService";
 import { ServerService } from "./ServerService";
 import { window, workspace, Uri, ProgressLocation } from "vscode";
 import { basename } from "path";
@@ -398,6 +399,11 @@ export class DatasetService {
             return;
         }
 
+        const versioning = await VersioningService.askDetails("DATASET", datasetId);
+        if (!versioning) {
+            return;
+        }
+
         if (isNewDataset) {
             result = await DatasetService.createDataset(server, datasetStructure);
         } else {
@@ -405,9 +411,11 @@ export class DatasetService {
         }
 
         if (result.content === "OK") {
-            window.showInformationMessage(`Dataset ${datasetId} exportado com sucesso!`);
+            const versao = await VersioningService.register(server, "DATASET", datasetId, versioning);
+            const sufixo = versao ? ` (v${versao} - ${versioning.categoria})` : "";
+            window.showInformationMessage(`Dataset ${datasetId} exportado com sucesso!${sufixo}`);
         } else {
-			window.showErrorMessage(`Falha ao exportar o dataset ${datasetId}!\n${result.message.message}`);
+            window.showErrorMessage(`Falha ao exportar o dataset ${datasetId}!\n${result.message.message}`);
         }
     }
 
