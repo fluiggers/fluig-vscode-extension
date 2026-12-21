@@ -1,5 +1,10 @@
 # Change Log
 
+## 3.0.5-alpha
+
+- Corrige accessLevel e bpmnVersion do ECM30 e o JSON da CLI fluig-bpmn;
+- Grava selectColleague 1 quando o atributo falta, como o getter do Studio;
+
 ## 3.0.4-alpha
 
 Adiciona a CLI fluig-bpmn para agentes editarem arquivos .process.
